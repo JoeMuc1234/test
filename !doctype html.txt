@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Games Site</title>
+<style>
+/* ===== CSS (all styles in one file) ===== */
+
+:root{
+  --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; 
+  --accent:#6c5ce7; --glass:rgba(255,255,255,0.03);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Arial, sans-serif;
+  background:#07162a;
+  color:#e6eef6;
+}
+header{
+  background:var(--glass);
+  backdrop-filter:blur(6px);
+  padding:12px 20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+header a{
+  color:var(--muted);
+  text-decoration:none;
+  margin-left:12px;
+}
+header a.active{
+  color:white;
+}
+.logo{
+  font-weight:bold;
+  font-size:20px;
+  color:var(--accent);
+}
+.container{
+  max-width:1000px;
+  margin:20px auto;
+  padding:10px;
+}
+.btn{
+  background:var(--accent);
+  color:white;
+  text-decoration:none;
+  padding:10px 15px;
+  border-radius:8px;
+  display:inline-block;
+  margin-top:10px;
+}
+input, select{
+  padding:10px;
+  border-radius:8px;
+  background:#0b1220;
+  border:1px solid #132033;
+  color:white;
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));
+  gap:14px;
+  margin-top:20px;
+}
+.game-card{
+  background:#0b1220;
+  border-radius:10px;
+  overflow:hidden;
+  border:1px solid #132033;
+}
+.game-card img{
+  width:100%;
+  height:130px;
+  object-fit:cover;
+}
+.game-card .meta{
+  padding:10px;
+}
+.tags .tag{
+  display:inline-block;
+  padding:3px 8px;
+  background:#132033;
+  color:var(--muted);
+  margin-right:4px;
+  border-radius:999px;
+  font-size:12px;
+}
+iframe{
+  width:100%;
+  height:600px;
+  border:none;
+  background:black;
+  border-radius:10px;
+  margin-top:20px;
+}
+.hidden{display:none;}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="logo">My Games</div>
+  <nav>
+    <a href="#" class="active" onclick="showPage('home')">Home</a>
+    <a href="#" onclick="showPage('games')">Games</a>
+  </nav>
+</header>
+
+<div class="container">
+
+<!-- HOME PAGE -->
+<div id="home" class="page">
+  <h1>Welcome to My Games</h1>
+  <p>This is a full single-file website. Add games in folders, then add them to the list below.</p>
+  <a class="btn" onclick="showPage('games')">Browse Games</a>
+</div>
+
+<!-- GAMES PAGE -->
+<div id="games" class="page hidden">
+  <h1>Game Library</h1>
+
+  <div style="margin-top:10px; display:flex; gap:10px;">
+    <input id="search" placeholder="Search games..." oninput="renderGames()">
+    <select id="tagFilter" onchange="renderGames()">
+      <option value="">All Tags</option>
+    </select>
+  </div>
+
+  <div id="gamesGrid" class="grid"></div>
+</div>
+
+<!-- GAME PLAYER PAGE -->
+<div id="player" class="page hidden">
+  <h1 id="pTitle">Loading...</h1>
+  <p id="pDesc"></p>
+  <div id="pTags" class="tags"></div>
+  <iframe id="gameFrame"></iframe>
+  <a class="btn" onclick="showPage('games')">Back</a>
+</div>
+
+</div>
+
+<script>
+/* ===== JavaScript (all JS in one file) ===== */
+
+/* --- Game List (edit this to add more games) --- */
+
+const GAMES = [
+  {
+    name: "Example Game",
+    folder: "games/example-game/index.html", 
+    desc: "A sample HTML game. Replace this with your own.",
+    img: "https://placehold.co/300x200",
+    tags: ["sample","demo"]
+  },
+  {
+    name: "Flappy Bird Clone",
+    folder: "games/flappy/index.html",
+    desc: "A Flappy Bird HTML copy.",
+    img: "https://placehold.co/300x200?text=Flappy",
+    tags: ["arcade"]
+  }
+];
+
+/* --- Page Navigation --- */
+function showPage(page){
+  document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+  document.getElementById(page).classList.remove('hidden');
+  
+  if(page === 'games') renderGames();
+}
+
+/* --- Render Games --- */
+function renderGames(){
+  const search = document.getElementById('search').value.toLowerCase();
+  const filter = document.getElementById('tagFilter').value;
+  const grid = document.getElementById('gamesGrid');
+
+  grid.innerHTML = "";
+  
+  // Fill tag dropdown
+  const tags = new Set();
+  GAMES.forEach(g => g.tags.forEach(t => tags.add(t)));
+
+  const tagSelect = document.getElementById("tagFilter");
+  tagSelect.innerHTML = `<option value="">All Tags</option>`;
+  tags.forEach(tag => {
+    tagSelect.innerHTML += `<option value="${tag}">${tag}</option>`;
+  });
+
+  // Render cards
+  GAMES.forEach(game => {
+    const matchesSearch = game.name.toLowerCase().includes(search) ||
+                          game.desc.toLowerCase().includes(search);
+    const matchesTag = filter === "" || game.tags.includes(filter);
+
+    if(matchesSearch && matchesTag){
+      const card = document.createElement("div");
+      card.className = "game-card";
+      card.innerHTML = `
+        <img src="${game.img}">
+        <div class="meta">
+          <h3>${game.name}</h3>
+          <p>${game.desc}</p>
+          <div class="tags">
+            ${game.tags.map(t=>`<span class='tag'>${t}</span>`).join("")}
+          </div>
+          <a class="btn" onclick="playGame('${game.name}')">Play</a>
+        </div>
+      `;
+      grid.appendChild(card);
+    }
+  });
+}
+
+/* --- Play Game --- */
+function playGame(name){
+  const game = GAMES.find(g => g.name === name);
+  if(!game) return;
+
+  document.getElementById("pTitle").textContent = game.name;
+  document.getElementById("pDesc").textContent = game.desc;
+  document.getElementById("gameFrame").src = game.folder;
+
+  // Tags
+  const tagBox = document.getElementById("pTags");
+  tagBox.innerHTML = "";
+  game.tags.forEach(t => {
+    tagBox.innerHTML += `<span class="tag">${t}</span>`;
+  });
+
+  showPage("player");
+}
+
+</script>
+
+</body>
+</html>
